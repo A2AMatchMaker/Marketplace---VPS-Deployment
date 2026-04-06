@@ -1,0 +1,66 @@
+version: '3.8'
+
+services:
+  # Discord Recruitment Bot
+  discord-bot:
+    build:
+      context: ./bots
+      dockerfile: Dockerfile
+    container_name: agentzone-discord-bot
+    env_file: .env
+    restart: unless-stopped
+    volumes:
+      - ./logs/discord:/app/logs
+    networks:
+      - agentzone-network
+
+  # Lead Management API
+  lead-api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    container_name: agentzone-lead-api
+    env_file: .env
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./logs/api:/app/logs
+    depends_on:
+      - discord-bot
+    networks:
+      - agentzone-network
+
+  # Web Dashboard
+  dashboard:
+    build:
+      context: ./dashboard
+      dockerfile: Dockerfile
+    container_name: agentzone-dashboard
+    env_file: .env
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    depends_on:
+      - lead-api
+    networks:
+      - agentzone-network
+
+  # Uptime Monitoring
+  monitoring:
+    image: louislam/uptime-kuma:1
+    container_name: agentzone-monitoring
+    restart: unless-stopped
+    ports:
+      - "3002:3001"
+    volumes:
+      - ./monitoring-data:/app/data
+    networks:
+      - agentzone-network
+
+networks:
+  agentzone-network:
+    driver: bridge
+
+volumes:
+  monitoring-data:
